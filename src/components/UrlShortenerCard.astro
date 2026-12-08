@@ -466,6 +466,39 @@ const { t } = Astro.props;
       setTimeout(() => activeField.classList.remove("is-invalid"), 350);
     }
 
+    // Confetti de celebración desde las esquinas inferiores al crear el
+    // enlace. `canvas-confetti` se importa de forma dinámica para que no
+    // pese en el primer pintado (solo se descarga al primer éxito) y se
+    // respeta `prefers-reduced-motion` (la lib también lo trae integrado).
+    function celebrate() {
+      import("canvas-confetti")
+        .then(({ default: confetti }) => {
+          const common = {
+            spread: 65,
+            ticks: 220,
+            gravity: 1,
+            scalar: 0.9,
+            disableForReducedMotion: true,
+            colors: ["#a3e635", "#65a30d", "#ecfccb", "#ffffff"],
+          };
+          confetti({
+            ...common,
+            particleCount: 70,
+            angle: 60,
+            origin: { x: 0, y: 0.9 },
+          });
+          confetti({
+            ...common,
+            particleCount: 70,
+            angle: 120,
+            origin: { x: 1, y: 0.9 },
+          });
+        })
+        .catch(() => {
+          /* sin confetti no pasa nada: el enlace ya se creó */
+        });
+    }
+
     function setLoading(loading: boolean) {
       submitBtns.forEach((btn) => {
         btn.disabled = loading;
@@ -543,6 +576,7 @@ const { t } = Astro.props;
           }
           updateCounter();
           showResult(data.shortCode);
+          celebrate();
           btn.classList.add("is-success");
           setTimeout(() => btn.classList.remove("is-success"), 900);
           activeInput.value = "";

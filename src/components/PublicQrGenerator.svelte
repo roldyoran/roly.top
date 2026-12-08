@@ -6,10 +6,13 @@
   // compartido (`buildBrandedQrOptions`: verde #1a2e05, extra-redondeado,
   // fondo blanco, EC H).
   //
-  // SSR-SAFE + RENDIMIENTO: `qr-code-styling` (~500KB) se importa de forma
+  // SSR-SAFE + RENDIMIENTO: `qr-code styling` (~500KB) se importa de forma
   // dinámica en `onMount`; la isla usa `client:visible` así que el peso solo
   // se descarga al entrar en viewport. Mobile-first: preview arriba,
   // formulario debajo; en `sm:` dos columnas (preview + formulario).
+  //
+  // UI: elementos nativos estilizados con las mismas `variants.ts` de
+  // Starwind del resto de la web (mismo look que en Astro, sin runtime).
   import { onMount } from "svelte";
   import {
     buildQrPayload,
@@ -20,6 +23,12 @@
   } from "@/lib/qr-payload";
   import { buildBrandedQrOptions } from "@/lib/qr-style";
   import { loadQrCtor } from "@/lib/qr-loader";
+  import { button } from "@/components/starwind/button/variants";
+  import { input } from "@/components/starwind/input/variants";
+  import { label } from "@/components/starwind/label/variants";
+  import { alert, alertDescription } from "@/components/starwind/alert/variants";
+  import { skeleton } from "@/components/starwind/skeleton/variants";
+  import { textarea } from "@/components/starwind/textarea/variants";
 
   interface Labels {
     title: string;
@@ -120,10 +129,21 @@
   const renderData = $derived(valid ? payload : FALLBACK);
   const fileBase = $derived(qrFileBase(qrType));
 
-  const inputCls =
-    "h-10 w-full rounded-lg border border-input bg-transparent px-3 font-mono text-sm text-foreground outline-none placeholder:text-muted-foreground/60 focus-visible:border-primary/40";
-  const labelCls =
-    "font-mono text-[11px] font-medium tracking-wider text-muted-foreground uppercase";
+  // Acabados compartidos: misma tipografía mono del resto de la web sobre
+  // las variantes sm de Starwind (merge de tailwind-variants conserva lo
+  // nuestro frente a la base).
+  const fieldLabelCls = label({
+    size: "sm",
+    class: "font-mono text-[11px] font-medium tracking-wider uppercase",
+  });
+  const fieldInputCls = input({
+    size: "sm",
+    class: "h-10 px-3 font-mono text-sm placeholder:text-muted-foreground/60 focus-visible:border-primary/40",
+  });
+  const fieldAreaCls = textarea({
+    size: "sm",
+    class: "h-auto min-h-24 px-3 py-2.5 font-mono text-sm placeholder:text-muted-foreground/60 focus-visible:border-primary/40",
+  });
 
   function notify(title: string, variant: "success" | "error" = "success") {
     window.__starwindRuntime__?.toast?.add({ title, variant });
@@ -255,31 +275,29 @@
       <div class="mx-auto flex w-full max-w-80 items-center justify-center rounded-2xl border border-border/60 bg-white p-4 sm:mx-0 sm:w-72">
         {#if !ready}
           {#if loadError}
-            <div class="flex flex-col items-center gap-3 py-10 text-center">
-              <p class="max-w-60 font-mono text-xs text-error">{labels.loadError}</p>
+            <div
+              class={alert({
+                variant: "error",
+                class: "flex flex-col items-center gap-3 border-0 bg-transparent py-10",
+              })}
+              role="alert"
+            >
+              <p class={alertDescription({ class: "font-mono text-xs" })}>{labels.loadError}</p>
               <button
                 type="button"
                 onclick={() => void loadQr()}
-                class="inline-flex h-9 items-center rounded-lg border border-border/60 px-4 font-mono text-xs font-semibold text-foreground transition-colors hover:border-primary/30 hover:bg-primary/5"
+                class={button({
+                  variant: "outline",
+                  size: "sm",
+                  class: "font-mono text-xs",
+                })}
               >
                 {labels.retry}
               </button>
             </div>
           {:else}
-            <div class="flex flex-col items-center gap-3 py-10">
-              <svg
-                class="size-8 animate-spin text-primary"
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-              </svg>
+            <div class="flex w-full flex-col items-center gap-3 py-10">
+              <div class={skeleton({ class: "h-44 w-44 rounded-xl" })}></div>
               <p class="animate-pulse font-mono text-xs text-muted-foreground">{labels.loading}</p>
             </div>
           {/if}
@@ -296,6 +314,7 @@
         type="button"
         role="switch"
         aria-checked={showLogo}
+        aria-label={labels.logo}
         onclick={toggleLogo}
         class="flex items-center gap-2.5 select-none"
       >
@@ -315,111 +334,150 @@
     <div class="flex min-w-0 flex-col gap-3">
       {#if qrType === "url"}
         <label class="flex flex-col gap-1.5">
-          <span class={labelCls}>{labels.fieldUrl}</span>
-          <input type="url" bind:value={fields.url} placeholder={labels.fieldUrlPh} class={inputCls} autocomplete="off" spellcheck="false" />
+          <span class={fieldLabelCls}>{labels.fieldUrl}</span>
+          <input type="url" bind:value={fields.url} placeholder={labels.fieldUrlPh} class={fieldInputCls} autocomplete="off" spellcheck="false" />
         </label>
       {:else if qrType === "text"}
         <label class="flex flex-col gap-1.5">
-          <span class={labelCls}>{labels.fieldText}</span>
-          <textarea bind:value={fields.text} placeholder={labels.fieldTextPh} rows="4" class="{inputCls} h-auto min-h-24 py-2.5"></textarea>
+          <span class={fieldLabelCls}>{labels.fieldText}</span>
+          <textarea bind:value={fields.text} placeholder={labels.fieldTextPh} rows="4" class={fieldAreaCls}></textarea>
         </label>
       {:else if qrType === "wifi"}
         <label class="flex flex-col gap-1.5">
-          <span class={labelCls}>{labels.fieldSsid}</span>
-          <input type="text" bind:value={fields.ssid} placeholder={labels.fieldSsidPh} class={inputCls} autocomplete="off" />
+          <span class={fieldLabelCls}>{labels.fieldSsid}</span>
+          <input type="text" bind:value={fields.ssid} placeholder={labels.fieldSsidPh} class={fieldInputCls} autocomplete="off" />
         </label>
         <div class="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
           <label class="flex flex-col gap-1.5">
-            <span class={labelCls}>{labels.fieldPassword}</span>
-            <input type="password" bind:value={fields.password} placeholder={labels.fieldPasswordPh} class={inputCls} autocomplete="off" disabled={fields.security === "nopass"} />
+            <span class={fieldLabelCls}>{labels.fieldPassword}</span>
+            <input type="password" bind:value={fields.password} placeholder={labels.fieldPasswordPh} class={fieldInputCls} autocomplete="off" disabled={fields.security === "nopass"} />
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class={labelCls}>{labels.fieldSecurity}</span>
-            <select bind:value={fields.security} class="{inputCls} bg-card">
-              <option value="WPA">{labels.secWpa}</option>
-              <option value="WEP">{labels.secWep}</option>
-              <option value="nopass">{labels.secOpen}</option>
-            </select>
+            <span class={fieldLabelCls}>{labels.fieldSecurity}</span>
+            <span class="relative block">
+              <select
+                bind:value={fields.security}
+                class="{fieldInputCls} appearance-none bg-card pr-9"
+              >
+                <option value="WPA">{labels.secWpa}</option>
+                <option value="WEP">{labels.secWep}</option>
+                <option value="nopass">{labels.secOpen}</option>
+              </select>
+              <svg
+                class="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </span>
           </label>
         </div>
         <label class="flex cursor-pointer items-center gap-2 font-mono text-xs text-muted-foreground select-none">
-          <input type="checkbox" bind:checked={fields.hidden} class="size-4 accent-lime-400" />
+          <span class="relative inline-flex size-4 shrink-0">
+            <input
+              type="checkbox"
+              bind:checked={fields.hidden}
+              class="peer size-4 cursor-pointer appearance-none rounded border border-input bg-transparent transition-colors checked:border-primary checked:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
+            />
+            <svg
+              class="pointer-events-none absolute inset-0 m-auto size-3 text-primary-foreground opacity-0 transition-opacity peer-checked:opacity-100"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12l5 5L20 7" />
+            </svg>
+          </span>
           {labels.fieldHidden}
         </label>
       {:else if qrType === "vcard"}
         <div class="grid grid-cols-2 gap-3">
           <label class="flex flex-col gap-1.5">
-            <span class={labelCls}>{labels.fieldFirstName}</span>
-            <input type="text" bind:value={fields.firstName} class={inputCls} autocomplete="given-name" />
+            <span class={fieldLabelCls}>{labels.fieldFirstName}</span>
+            <input type="text" bind:value={fields.firstName} class={fieldInputCls} autocomplete="given-name" />
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class={labelCls}>{labels.fieldLastName}</span>
-            <input type="text" bind:value={fields.lastName} class={inputCls} autocomplete="family-name" />
+            <span class={fieldLabelCls}>{labels.fieldLastName}</span>
+            <input type="text" bind:value={fields.lastName} class={fieldInputCls} autocomplete="family-name" />
           </label>
         </div>
         <label class="flex flex-col gap-1.5">
-          <span class={labelCls}>{labels.fieldVcardPhone}</span>
-          <input type="tel" bind:value={fields.vcardPhone} placeholder="+34 600 123 456" class={inputCls} autocomplete="tel" />
+          <span class={fieldLabelCls}>{labels.fieldVcardPhone}</span>
+          <input type="tel" bind:value={fields.vcardPhone} placeholder="+34 600 123 456" class={fieldInputCls} autocomplete="tel" />
         </label>
         <label class="flex flex-col gap-1.5">
-          <span class={labelCls}>{labels.fieldVcardEmail}</span>
-          <input type="email" bind:value={fields.vcardEmail} placeholder="nombre@ejemplo.com" class={inputCls} autocomplete="email" />
+          <span class={fieldLabelCls}>{labels.fieldVcardEmail}</span>
+          <input type="email" bind:value={fields.vcardEmail} placeholder="nombre@ejemplo.com" class={fieldInputCls} autocomplete="email" />
         </label>
         <label class="flex flex-col gap-1.5">
-          <span class={labelCls}>{labels.fieldOrg}</span>
-          <input type="text" bind:value={fields.org} class={inputCls} autocomplete="organization" />
+          <span class={fieldLabelCls}>{labels.fieldOrg}</span>
+          <input type="text" bind:value={fields.org} class={fieldInputCls} autocomplete="organization" />
         </label>
       {:else if qrType === "email"}
         <label class="flex flex-col gap-1.5">
-          <span class={labelCls}>{labels.fieldEmailTo}</span>
-          <input type="email" bind:value={fields.emailTo} placeholder="nombre@ejemplo.com" class={inputCls} autocomplete="email" />
+          <span class={fieldLabelCls}>{labels.fieldEmailTo}</span>
+          <input type="email" bind:value={fields.emailTo} placeholder="nombre@ejemplo.com" class={fieldInputCls} autocomplete="email" />
         </label>
         <label class="flex flex-col gap-1.5">
-          <span class={labelCls}>{labels.fieldSubject}</span>
-          <input type="text" bind:value={fields.subject} class={inputCls} />
+          <span class={fieldLabelCls}>{labels.fieldSubject}</span>
+          <input type="text" bind:value={fields.subject} class={fieldInputCls} />
         </label>
         <label class="flex flex-col gap-1.5">
-          <span class={labelCls}>{labels.fieldBody}</span>
-          <textarea bind:value={fields.body} rows="3" class="{inputCls} h-auto min-h-20 py-2.5"></textarea>
+          <span class={fieldLabelCls}>{labels.fieldBody}</span>
+          <textarea bind:value={fields.body} rows="3" class={fieldAreaCls}></textarea>
         </label>
       {:else if qrType === "sms"}
         <label class="flex flex-col gap-1.5">
-          <span class={labelCls}>{labels.fieldSmsNumber}</span>
-          <input type="tel" bind:value={fields.smsNumber} placeholder="+34 600 123 456" class={inputCls} autocomplete="tel" />
+          <span class={fieldLabelCls}>{labels.fieldSmsNumber}</span>
+          <input type="tel" bind:value={fields.smsNumber} placeholder="+34 600 123 456" class={fieldInputCls} autocomplete="tel" />
         </label>
         <label class="flex flex-col gap-1.5">
-          <span class={labelCls}>{labels.fieldSmsMessage}</span>
-          <textarea bind:value={fields.smsMessage} rows="3" class="{inputCls} h-auto min-h-20 py-2.5"></textarea>
+          <span class={fieldLabelCls}>{labels.fieldSmsMessage}</span>
+          <textarea bind:value={fields.smsMessage} rows="3" class={fieldAreaCls}></textarea>
         </label>
       {:else if qrType === "phone"}
         <label class="flex flex-col gap-1.5">
-          <span class={labelCls}>{labels.fieldPhoneNumber}</span>
-          <input type="tel" bind:value={fields.phoneNumber} placeholder="+34 600 123 456" class={inputCls} autocomplete="tel" />
+          <span class={fieldLabelCls}>{labels.fieldPhoneNumber}</span>
+          <input type="tel" bind:value={fields.phoneNumber} placeholder="+34 600 123 456" class={fieldInputCls} autocomplete="tel" />
         </label>
       {:else if qrType === "whatsapp"}
         <label class="flex flex-col gap-1.5">
-          <span class={labelCls}>{labels.fieldWaNumber}</span>
-          <input type="tel" bind:value={fields.waNumber} placeholder={labels.fieldWaNumberPh} class={inputCls} autocomplete="tel" />
+          <span class={fieldLabelCls}>{labels.fieldWaNumber}</span>
+          <input type="tel" bind:value={fields.waNumber} placeholder={labels.fieldWaNumberPh} class={fieldInputCls} autocomplete="tel" />
         </label>
         <label class="flex flex-col gap-1.5">
-          <span class={labelCls}>{labels.fieldWaMessage}</span>
-          <textarea bind:value={fields.waMessage} rows="3" class="{inputCls} h-auto min-h-20 py-2.5"></textarea>
+          <span class={fieldLabelCls}>{labels.fieldWaMessage}</span>
+          <textarea bind:value={fields.waMessage} rows="3" class={fieldAreaCls}></textarea>
         </label>
       {:else if qrType === "geo"}
         <div class="grid grid-cols-2 gap-3">
           <label class="flex flex-col gap-1.5">
-            <span class={labelCls}>{labels.fieldLat}</span>
-            <input type="text" inputmode="decimal" bind:value={fields.lat} placeholder="19.4326" class={inputCls} />
+            <span class={fieldLabelCls}>{labels.fieldLat}</span>
+            <input type="text" inputmode="decimal" bind:value={fields.lat} placeholder="19.4326" class={fieldInputCls} />
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class={labelCls}>{labels.fieldLng}</span>
-            <input type="text" inputmode="decimal" bind:value={fields.lng} placeholder="-99.1332" class={inputCls} />
+            <span class={fieldLabelCls}>{labels.fieldLng}</span>
+            <input type="text" inputmode="decimal" bind:value={fields.lng} placeholder="-99.1332" class={fieldInputCls} />
           </label>
         </div>
       {/if}
 
       {#if !valid}
-        <p class="font-mono text-[11px] text-muted-foreground/80" role="status">{labels.invalid}</p>
+        <div class={alert({ variant: "default", class: "px-3 py-2" })} role="status">
+          <p class={alertDescription({ class: "font-mono text-[11px] text-muted-foreground" })}>{labels.invalid}</p>
+        </div>
       {/if}
 
       <div class="mt-1 flex flex-wrap gap-2">
@@ -427,7 +485,11 @@
           type="button"
           onclick={() => void download("png")}
           disabled={!ready || !valid || busy !== null}
-          class="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3 font-mono text-xs font-bold text-primary-foreground transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+          class={button({
+            variant: "primary",
+            size: "sm",
+            class: "h-9 px-3 font-mono text-xs font-bold",
+          })}
         >
           {#if busy === "png"}
             <svg class="size-3.5 animate-spin" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>
@@ -438,7 +500,11 @@
           type="button"
           onclick={() => void download("svg")}
           disabled={!ready || !valid || busy !== null}
-          class="inline-flex h-9 items-center gap-2 rounded-lg border border-border/60 px-3 font-mono text-xs font-semibold text-foreground transition-colors hover:border-primary/30 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-40"
+          class={button({
+            variant: "outline",
+            size: "sm",
+            class: "h-9 px-3 font-mono text-xs",
+          })}
         >
           {#if busy === "svg"}
             <svg class="size-3.5 animate-spin" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>
@@ -449,7 +515,11 @@
           type="button"
           onclick={() => void copyPayload()}
           disabled={!valid}
-          class="inline-flex h-9 items-center rounded-lg border border-border/60 px-3 font-mono text-xs font-semibold text-foreground transition-colors hover:border-primary/30 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-40"
+          class={button({
+            variant: "outline",
+            size: "sm",
+            class: "h-9 px-3 font-mono text-xs",
+          })}
         >
           {copied ? labels.copied : labels.copy}
         </button>
