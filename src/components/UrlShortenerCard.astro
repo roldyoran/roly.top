@@ -26,6 +26,7 @@ const { t } = Astro.props;
   data-msg-alias-invalid={t("terminal.aliasInvalid")}
 >
   <div class="card-glow-border"></div>
+  <div class="card-glow-border-2"></div>
   <div class="card-glow-blur"></div>
 
   <div class="relative rounded-2xl bg-card p-5 sm:p-6">
@@ -236,7 +237,10 @@ const { t } = Astro.props;
       transparent 58%,
       transparent 100%
     );
-    animation: spin-border 16s linear infinite;
+    /* El giro arranca tras la entrada del hero (card visible ~2.1s): así el
+       repintado del gradiente cónico no compite con la animación de subida
+       en el primer pintado. */
+    animation: spin-border 18s linear 2.2s infinite;
   }
 
   .card-glow-blur {
@@ -254,8 +258,32 @@ const { t } = Astro.props;
       transparent 100%
     );
     filter: blur(16px);
-    opacity: 0.3;
-    animation: spin-border 16s linear infinite;
+    opacity: 0;
+    /* El halo aparece con fundido una vez terminada la entrada, junto al giro. */
+    animation:
+      spin-border 18s linear 2.2s infinite,
+      glow-fade-in 1.2s ease-out 2.2s forwards;
+  }
+
+  @keyframes glow-fade-in {
+    to {
+      opacity: 0.3;
+    }
+  }
+
+  /* En móvil la capa con `blur(16px)` a pantalla casi completa es el mayor
+     coste de pintado de la landing: se elimina y el borde gira más lento.
+     El efecto se mantiene en desktop, donde hay GPU de sobra. */
+  @media (max-width: 639px) {
+    .card-glow-blur {
+      display: none;
+    }
+    .card-glow-border {
+      animation-duration: 26s;
+    }
+    .card-glow-border-2 {
+      animation-duration: 26s;
+    }
   }
 
   @keyframes spin-border {
@@ -264,8 +292,42 @@ const { t } = Astro.props;
     }
   }
 
+  /* Segundo haz: idéntico al original (mismo lima, misma dirección y misma
+     velocidad) pero naciendo en el lado opuesto. Usa su propia custom
+     property que parte de 180deg, así ambos haces quedan diametralmente
+     opuestos durante todo el giro. Arranca también tras la entrada. */
+  @property --border-angle-2 {
+    syntax: "<angle>";
+    initial-value: 180deg;
+    inherits: false;
+  }
+
+  .card-glow-border-2 {
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    background: conic-gradient(
+      from var(--border-angle-2),
+      transparent 0%,
+      transparent 42%,
+      #a3e635 49%,
+      #a3e635 51%,
+      transparent 58%,
+      transparent 100%
+    );
+    animation: spin-border-2 18s linear 2.2s infinite;
+  }
+
+  @keyframes spin-border-2 {
+    to {
+      --border-angle-2: 540deg;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .card-glow-border,
+    .card-glow-border-2,
     .card-glow-blur {
       animation: none;
     }

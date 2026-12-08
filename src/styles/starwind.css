@@ -108,6 +108,10 @@
   --outline: var(--color-neutral-500);
   --radius: 0.625rem;
 
+  /* Movimiento — un solo easing para toda la entrada de la web (expo-out:
+     arranca rápido y frena muy suave, se percibe "premium" y no elástico). */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
   /* Sidebar */
   --sidebar-background: var(--color-neutral-900);
   --sidebar-foreground: var(--color-neutral-50);
@@ -130,7 +134,7 @@
     @apply cursor-pointer;
   }
   button:active {
-    transform: scale(0.90);
+    transform: scale(0.9);
   }
 }
 
@@ -211,6 +215,154 @@
 }
 
 /* ═══════════════════════════════════════════════════
+   MOTION — Scroll reveal compartido
+   ═══════════════════════════════════════════════════
+   El estado inicial solo se oculta cuando hay JS (`html.js`, inyectado en
+   el <head> de Layout). Si el bundle falla o el usuario navega sin JS, el
+   contenido queda visible: nunca se pierde información por una animación.
+   El IntersectionObserver único vive en `src/lib/reveal.ts`. */
+
+html.js .reveal:not(.is-revealed) {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+/* Se usa `animation` (no `transition`) para no pisar el `transition` que ya
+   tienen las cards en hover; el `backwards` mantiene el estado inicial
+   durante `--reveal-delay` y, al terminar, la animación se libera. */
+html.js .reveal.is-revealed {
+  animation-name: reveal-rise;
+  animation-duration: 0.65s;
+  animation-timing-function: var(--ease-out-expo);
+  animation-delay: var(--reveal-delay, 0s);
+  animation-fill-mode: backwards;
+}
+
+@keyframes reveal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.js .reveal:not(.is-revealed) {
+    opacity: 1;
+    transform: none;
+  }
+  html.js .reveal.is-revealed {
+    animation: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   COMPONENT — Borde degradado animado al hover
+   ═══════════════════════════════════════════════════
+   El mismo efecto del botón de Google del login, extraído a clase
+   compartida para reutilizarlo (header, login...). El anillo cónico vive
+   en `::before` recortado con máscara: solo se ve el borde de 1.5px.
+   `border-radius: inherit` lo adapta al radio de cada botón. */
+@property --beam-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.btn-border-beam {
+  position: relative;
+  isolation: isolate;
+}
+.btn-border-beam::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--beam-angle),
+    oklch(0.7 0.18 130),
+    oklch(0.7 0.15 250),
+    oklch(0.85 0.18 150),
+    oklch(0.7 0.18 130)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+.btn-border-beam:hover::before,
+.btn-border-beam:focus-visible::before {
+  opacity: 1;
+  animation: beam-spin 2.5s linear infinite;
+}
+@keyframes beam-spin {
+  to {
+    --beam-angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-border-beam:hover::before,
+  .btn-border-beam:focus-visible::before {
+    animation: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   COMPONENT — Pastilla deslizante de los tabs
+   ═══════════════════════════════════════════════════
+   El thumb es un extra de JS (ver `UrlTabs.astro`): sin JS no existe y el
+   estado activo lo sigue pintando el CSS de starwind. Cuando JS lo coloca
+   (clase `is-on`), el fondo del trigger activo se vuelve transparente y la
+   pastilla es la que muestra dónde estás. Solo transform/width: barato. */
+.tabs-sliding {
+  position: relative;
+}
+.tabs-thumb {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  width: 0;
+  border-radius: 12px;
+  background: oklch(0.7 0.18 130 / 0.15);
+  border: 1px solid oklch(0.7 0.18 130 / 0.25);
+  box-shadow: 0 0 18px oklch(0.7 0.18 130 / 0.18);
+  opacity: 0;
+  transform: translateX(0);
+  transition:
+    transform 0.38s var(--ease-out-expo),
+    width 0.38s var(--ease-out-expo),
+    opacity 0.25s ease;
+  pointer-events: none;
+}
+.tabs-sliding.is-on .tabs-thumb {
+  opacity: 1;
+}
+.tabs-sliding.is-on [data-state="active"] {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabs-thumb {
+    transition: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
    COMPONENT — Ambient background (::after pseudo)
    ═══════════════════════════════════════════════════ */
 
@@ -219,6 +371,9 @@
   inset: 0;
   z-index: 0;
   pointer-events: none;
+  /* Capa propia en el compositor: el fondo fijo no se repinta en cada
+     frame de scroll, solo se recomposita (gratis en GPU). */
+  transform: translateZ(0);
   background:
     linear-gradient(rgba(163, 230, 53, 0.04) 1px, transparent 1px),
     linear-gradient(90deg, rgba(163, 230, 53, 0.04) 1px, transparent 1px),
@@ -241,5 +396,3 @@
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 128px 128px;
 }
-
-

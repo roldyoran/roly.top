@@ -12,11 +12,22 @@ import QrCode from "@tabler/icons/outline/qrcode.svg";
 
 <Layout noindex={true} title="roly.top — Iniciar sesión" description="Enlaces ilimitados, estadísticas y más — todo centralizado en tu dashboard.">
   <div class="bg-ambient"></div>
-  <div
-    class="pointer-events-none fixed inset-0 bg-cover bg-center bg-no-repeat opacity-20"
-    style="background-image: url('/imgs/hero-bokeh.jpg');"
+  <picture
+    class="pointer-events-none fixed inset-0 block opacity-20"
+    aria-hidden="true"
   >
-  </div>
+    <source
+      srcset="/imgs/hero-bokeh-768.webp 768w, /imgs/hero-bokeh-1600.webp 1600w"
+      sizes="100vw"
+      type="image/webp"
+    />
+    <img
+      src="/imgs/hero-bokeh-1600.webp"
+      alt=""
+      decoding="async"
+      class="h-full w-full object-cover"
+    />
+  </picture>
   <div
     class="pointer-events-none fixed inset-0 bg-gradient-to-b from-transparent via-background/40 to-background"
   >
@@ -69,7 +80,7 @@ import QrCode from "@tabler/icons/outline/qrcode.svg";
             id="google-login-btn"
             variant="outline"
             size="lg"
-            class="google-btn mt-5 w-full gap-3 rounded-xl py-5 font-medium transition-all hover:-translate-y-px hover:border-transparent hover:shadow-[0_0_20px_oklch(0.7_0.2_130/0.15)]"
+            class="btn-border-beam mt-5 w-full gap-3 rounded-xl py-5 font-medium transition-all hover:-translate-y-px hover:border-transparent hover:shadow-[0_0_20px_oklch(0.7_0.2_130/0.15)]"
           >
             <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path
@@ -167,54 +178,4 @@ import QrCode from "@tabler/icons/outline/qrcode.svg";
     pointer-events: none;
   }
 
-  /* Borde degradado animado solo al hover del botón Google */
-  @property --gb-angle {
-    syntax: "<angle>";
-    initial-value: 0deg;
-    inherits: false;
-  }
-
-  .google-btn {
-    position: relative;
-    isolation: isolate;
-  }
-  .google-btn::before {
-    content: "";
-    position: absolute;
-    inset: -1.5px;
-    border-radius: 14px;
-    padding: 1.5px;
-    background: conic-gradient(
-      from var(--gb-angle),
-      oklch(0.7 0.18 130),
-      oklch(0.7 0.15 250),
-      oklch(0.85 0.18 150),
-      oklch(0.7 0.18 130)
-    );
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-    pointer-events: none;
-  }
-  .google-btn:hover::before,
-  .google-btn:focus-visible::before {
-    opacity: 1;
-    animation: gb-spin 2.5s linear infinite;
-  }
-  @keyframes gb-spin {
-    to {
-      --gb-angle: 360deg;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .google-btn:hover::before,
-    .google-btn:focus-visible::before {
-      animation: none;
-    }
-  }
 </style>

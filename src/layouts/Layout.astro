@@ -38,8 +38,7 @@ const {
 } = Astro.props as Props;
 
 // Canonical absoluta: prop explícita o URL actual sin query.
-const canonicalUrl =
-  canonical ?? new URL(Astro.url.pathname, SITE).toString();
+const canonicalUrl = canonical ?? new URL(Astro.url.pathname, SITE).toString();
 // OG image absoluta (public/og-image.png).
 const ogImageUrl = new URL(ogImage, SITE).toString();
 
@@ -52,7 +51,10 @@ const altPath = pathname.startsWith("/en/")
     : lang === "en"
       ? "/en"
       : "/es";
-const altUrl = new URL(altPath === "/es" && pathname === "/" ? "/es" : altPath, SITE).toString();
+const altUrl = new URL(
+  altPath === "/es" && pathname === "/" ? "/es" : altPath,
+  SITE,
+).toString();
 const robotsContent = noindex ? "noindex, nofollow" : "index, follow";
 ---
 
@@ -63,15 +65,36 @@ const robotsContent = noindex ? "noindex, nofollow" : "index, follow";
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
 
+    {
+      /* Marca el documento como "con JS" antes del primer paint: los bloques
+        que entran con scroll (`html.js .reveal`) solo se ocultan si el
+        observer puede revelarlos. Sin JS, nada queda invisible. */
+    }
+    <script is:inline>
+      document.documentElement.classList.add("js");
+    </script>
+
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="robots" content={robotsContent} />
     <link rel="canonical" href={canonicalUrl} />
 
     <!-- Idiomas alternos -->
-    <link rel="alternate" hreflang="es" href={lang === "es" ? canonicalUrl : altUrl} />
-    <link rel="alternate" hreflang="en" href={lang === "en" ? canonicalUrl : altUrl} />
-    <link rel="alternate" hreflang="x-default" href={new URL("/", SITE).toString()} />
+    <link
+      rel="alternate"
+      hreflang="es"
+      href={lang === "es" ? canonicalUrl : altUrl}
+    />
+    <link
+      rel="alternate"
+      hreflang="en"
+      href={lang === "en" ? canonicalUrl : altUrl}
+    />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href={new URL("/", SITE).toString()}
+    />
 
     <!-- Open Graph -->
     <meta property="og:type" content={type} />
@@ -84,7 +107,13 @@ const robotsContent = noindex ? "noindex, nofollow" : "index, follow";
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="roly.top — acortador de URLs" />
     <meta property="og:locale" content={lang === "en" ? "en_US" : "es_ES"} />
-    {lang === "en" ? <meta property="og:locale:alternate" content="es_ES" /> : <meta property="og:locale:alternate" content="en_US" />}
+    {
+      lang === "en" ? (
+        <meta property="og:locale:alternate" content="es_ES" />
+      ) : (
+        <meta property="og:locale:alternate" content="en_US" />
+      )
+    }
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -109,7 +138,10 @@ const robotsContent = noindex ? "noindex, nofollow" : "index, follow";
     <meta name="msapplication-config" content="/browserconfig.xml" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
     <meta name="apple-mobile-web-app-title" content="roly.top" />
 
     <Font cssVariable="--font-display" preload />

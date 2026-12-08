@@ -18,6 +18,16 @@ interface Props {
 const { t } = Astro.props;
 // Idioma para números/fechas de la isla (ver `PublicUrlsList`).
 const lang = getLangFromUrl(Astro.url);
+
+// Acabado compartido de los tres triggers: tipografía mono de la marca y
+// estado activo en lima con halo sutil. Se pasa por `class` y el merge de
+// starwind (tailwind-variants) lo conserva frente a las variantes base.
+const triggerClass =
+  "rounded-xl px-3.5 py-2 font-mono text-[11px] tracking-wide transition-all duration-200 " +
+  "data-[state=inactive]:hover:text-foreground " +
+  "data-[state=active]:border-primary/25 data-[state=active]:bg-primary/15 data-[state=active]:text-primary " +
+  "data-[state=active]:shadow-[0_0_18px_oklch(0.7_0.18_130/0.18)] " +
+  "dark:data-[state=active]:border-primary/25 dark:data-[state=active]:bg-primary/15 dark:data-[state=active]:text-primary";
 ---
 
 <div
@@ -27,16 +37,21 @@ const lang = getLangFromUrl(Astro.url);
     defaultValue="urls"
     class="flex w-full max-w-250 flex-col items-center justify-center py-4"
   >
-    <TabsList class="flex items-center justify-center">
-      <TabsTrigger value="urls">
+    <TabsList
+      data-tabs-sliding
+      class="tabs-sliding w-full gap-1 overflow-x-auto rounded-2xl border border-border/60 bg-card/70 p-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.35)] backdrop-blur-sm sm:w-fit"
+    >
+      {/* Pastilla que viaja hasta el tab activo (la coloca el script de abajo) */}
+      <span data-tabs-thumb aria-hidden="true" class="tabs-thumb"></span>
+      <TabsTrigger value="urls" class={triggerClass}>
         <List class="size-3.5" />
         {t("tabs.urls")}
       </TabsTrigger>
-      <TabsTrigger value="qr">
+      <TabsTrigger value="qr" class={triggerClass}>
         <QrCode class="size-3.5" />
         {t("tabs.qr")}
       </TabsTrigger>
-      <TabsTrigger value="scan">
+      <TabsTrigger value="scan" class={triggerClass}>
         <Scan class="size-3.5" />
         {t("tabs.scan")}
       </TabsTrigger>
@@ -221,6 +236,57 @@ const lang = getLangFromUrl(Astro.url);
       }, 12000);
     });
     io.observe(panel);
+  })();
+</script>
+
+<script>
+  // Pastilla deslizante del TabsList: mide el trigger activo y mueve el
+  // thumb con transform/width (solo compositor, sin repaints). Reacciona a
+  // click y teclado observando `data-state`, y se recoloca al redimensionar
+  // o cuando cargan las fuentes (cambian los anchos). Sin JS el thumb nunca
+  // aparece y el activo lo sigue marcando el CSS de starwind.
+  (function () {
+    const list = document.querySelector<HTMLElement>("[data-tabs-sliding]");
+    const thumb = list?.querySelector<HTMLElement>("[data-tabs-thumb]");
+    if (!list || !thumb) return;
+
+    const move = (animate: boolean) => {
+      const active = list.querySelector<HTMLElement>(
+        '[data-state="active"]',
+      );
+      if (!active) return;
+      if (!animate) thumb.style.transition = "none";
+      thumb.style.transform = `translateX(${active.offsetLeft}px)`;
+      thumb.style.width = `${active.offsetWidth}px`;
+      if (!animate) {
+        void thumb.offsetWidth;
+        thumb.style.transition = "";
+      }
+      list.classList.add("is-on");
+    };
+
+    // Colocación inicial sin animar (el thumb aparece ya en su sitio).
+    requestAnimationFrame(() => move(false));
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => move(true)).catch(() => {});
+    }
+
+    // Click, flechas del teclado o cualquier cambio de estado del primitive.
+    new MutationObserver(() => move(true)).observe(list, {
+      attributes: true,
+      attributeFilter: ["data-state"],
+      subtree: true,
+    });
+
+    let resizeTimer = 0;
+    window.addEventListener(
+      "resize",
+      () => {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(() => move(true), 100);
+      },
+      { passive: true },
+    );
   })();
 </script>
 
